@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Orlovi">
+<meta name="theme-color" content="#0C4076">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Srbija Statistik</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sachlich wie eine Sportseite, Ergebnisse zuerst
+   IDEA: Stadion-Anzeigetafel in den Farben der Trikolore
+   PICTURE: Kopf mit Rot-Blau-Weiß und der Gesamtbilanz als große Zahlen
+   COLOUR and TYPE: Rot #C6363C, Blau #0C4076, Weiß; Barlow Condensed für Zahlen
+   LAYOUT: Tabs oben, Karten und scrollbare Tabellen, auf dem iPhone einspaltig */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f5f7,#0b0f16);--card:light-dark(#ffffff,#141a24);--ink:light-dark(#10141b,#e9ecf1);--mut:light-dark(#5d6573,#9aa3b2);
+--line:light-dark(#e3e6eb,#263040);--soft:light-dark(#eef0f4,#1b2230);--red:#C6363C;--blue:#0C4076;--bt:light-dark(#0C4076,#8fb4ee);
+--w:light-dark(#0a7a3d,#4cd38a);--d:light-dark(#8a6d00,#ffd35e);--l:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3,.num,.tabs a,.seg button{font-family:"Barlow Condensed",Barlow,sans-serif}
+h2{font-size:28px;line-height:1.1;margin:0 0 10px}h3{font-size:21px;margin:0 0 8px;line-height:1.15}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(14px,env(safe-area-inset-left)) 0 max(14px,env(safe-area-inset-right))}
+header.top{color:#fff;background:var(--blue);border-top:calc(10px + env(safe-area-inset-top)) solid var(--red);box-shadow:inset 0 -6px 0 #fff}
+.hd{padding:14px 16px 12px}
+.hd .t{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.hd .nm{font:700 clamp(26px,6vw,40px)/1 "Barlow Condensed",sans-serif}
+.hd .sub{font-size:13px;opacity:.85}
+.big{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.big div{background:rgba(255,255,255,.08);border-radius:10px;padding:8px 10px}
+.big b{display:block;font:700 clamp(26px,7vw,46px)/1 "Barlow Condensed",sans-serif}
+.big span{font-size:13px;opacity:.85}
+.big .w b{color:#7be3a6}.big .dr b{color:#ffd35e}.big .ls b{color:#ff9a9a}
+.status{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 16px 14px;background:rgba(0,0,0,.18);font-size:13px}
+.status button{background:#fff;color:#111;border:0;border-radius:999px;padding:8px 14px;font:600 14px Barlow,sans-serif;min-height:36px;cursor:pointer}
+nav.tabs{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);display:flex;overflow-x:auto;scrollbar-width:none;padding:0 6px}
+nav.tabs::-webkit-scrollbar{display:none}
+.tabs a{flex:none;padding:13px 12px;color:var(--mut);text-decoration:none;font-size:18px;font-weight:600;border-bottom:3px solid transparent;min-height:48px}
+.tabs a.on{color:var(--ink);border-color:var(--red)}
+main{padding:18px 0 60px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.seg{display:inline-flex;background:var(--soft);border-radius:10px;padding:3px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--mut);padding:8px 12px;border-radius:8px;font-size:16px;font-weight:600;min-height:40px;cursor:pointer}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.card.r{border-top:5px solid var(--red)}.card.b{border-top:5px solid var(--blue)}
+.k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.k div{background:var(--soft);border-radius:10px;padding:10px}
+.k b{display:block;font:700 clamp(22px,6vw,30px)/1.05 "Barlow Condensed",sans-serif}
+.k span{font-size:13px;color:var(--mut)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.row:last-child{border-bottom:0}.row>span:first-child{color:var(--mut)}.row b{text-align:right}
+.form{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}
+.r1{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:7px;color:#fff;font:700 14px "Barlow Condensed",sans-serif}
+.rW{background:#1f9254}.rD{background:#b08a12}.rL{background:#c0392b}
+.note{font-size:13px;color:var(--mut)}
+.alert{border-left:5px solid var(--red);background:var(--card);border-radius:12px;padding:12px 14px;margin-bottom:12px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--line)}
+.btn{border:0;border-radius:10px;background:var(--ink);color:var(--bg);font:600 15px Barlow,sans-serif;padding:10px 16px;min-height:44px;cursor:pointer}
+.btn.s{background:var(--soft);color:var(--ink)}.btn.x{background:transparent;color:var(--l);border:1px solid var(--line)}
+.btn:focus-visible,.seg button:focus-visible,.tabs a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:right}
+th{font:600 14px "Barlow Condensed",sans-serif;color:var(--mut);background:var(--soft)}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card);z-index:1}
+th:first-child{background:var(--soft)}
+td.l,th.l{text-align:left}
+tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
+.ml{list-style:none;margin:0;padding:0}
+.ml li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.ml li:last-child{border-bottom:0}
+.ml .mt{font-weight:600;line-height:1.25}.ml .ms{font-size:13px;color:var(--mut)}
+.sc{font:700 22px "Barlow Condensed",sans-serif;white-space:nowrap}
+.cW{color:var(--w)}.cD{color:var(--d)}.cL{color:var(--l)}
+form.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+input,select{font:16px Barlow,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;display:none;align-items:flex-end;justify-content:center}
+.ov.on{display:flex}
+.sheet{background:var(--card);width:min(640px,100%);max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:18px}}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:60;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+.bars .br{display:grid;grid-template-columns:52px minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:14px;margin:4px 0}
+.bars .tr{display:flex;height:16px;border-radius:5px;overflow:hidden;background:var(--soft)}
+.bars .tr i{display:block;height:100%}
+@media(max-width:600px){.big{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.big div{padding:6px}.big span{font-size:12px}table{font-size:14px}th,td{padding:8px 7px}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="hd">
+  <div class="t"><div class="nm">Србија · Serbien</div><div class="sub" id="hsub">A-Nationalmannschaft seit 2006</div></div>
+  <div class="big" id="hbig"></div>
+</div>
+<div class="status"><span id="st">Daten werden geladen …</span><button id="syncBtn" type="button">Jetzt aktualisieren</button></div></header>
+<nav class="tabs" id="tabs"><a href="#start">Übersicht</a><a href="#spiele">Spiele</a><a href="#trainer">Trainer</a><a href="#gegner">Gegner</a><a href="#turniere">Wettbewerbe</a><a href="#eingabe">Eingabe & Daten</a></nav>
+<main class="wrap" id="main"><p>Lade …</p></main>
+<div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+/* Spielliste aus deiner Numbers-Datei (Reihenfolge = chronologisch). [Team1, Team2, Tore1, Tore2, Flags (A=Wertung nach Abbruch, N=neutral), Datum, Wettbewerb, Trainer-Index] */
+const SEED=[["CZE","SRB",1,3,"","","",0],["SRB","AZE",1,0,"","","",0],["POL","SRB",1,1,"","","",0],["SRB","BEL",1,0,"","","",0],["SRB","ARM",3,0,"","","",0],["SRB","NOR",1,1,"","","",0],["KAS","SRB",2,1,"","","",0],["SRB","POR",1,1,"","","",0],["FIN","SRB",0,2,"","","",0],["BEL","SRB",3,2,"","","",0],["SRB","FIN",0,0,"","","",0],["POR","SRB",1,1,"","","",0],["ARM","SRB",0,0,"","","",0],["AZE","SRB",1,6,"","","",0],["SRB","POL",2,2,"","","",0],["SRB","KAZ",1,0,"","","",0],["MAK","SRB",1,1,"","","",1],["UKR","SRB",2,0,"","","",1],["IRE","SRB",1,1,"","","",1],["RUS","SRB",2,1,"","","",1],["GER","SRB",2,1,"","","",1],["SRB","F.In",2,0,"","","",2],["FRAN","SRB",2,1,"","","",2],["SRB","LIT",3,0,"","","",2],["ÖST","SRB",1,3,"","","",2],["SRB","BUL",6,1,"","","",2],["SRB","POL",0,1,"","","",2],["ZYP","SRB",0,2,"","","",2],["UKR","SRB",1,0,"","","",2],["RUM","SRB",2,3,"","","",2],["SRB","SWE",2,0,"","","",2],["SRB","ÖST",1,0,"","","",2],["F.In","SRB",0,2,"","","",2],["S.AF","SRB",1,3,"","","",2],["SRB","FRAN",1,1,"","","",2],["SRB","RUM",5,0,"","","",2],["LIT","SRB",2,1,"","","",2],["N.IRE","SRB",0,1,"","","",2],["S.KO","SRB",0,1,"","","",2],["ALG","SRB",0,3,"","","",2],["JAP","SRB",0,3,"","","",2],["NZE","SRB",1,0,"","","",2],["POL","SRB",0,0,"","","",2],["SRB","KAM",4,3,"","","",2],["SRB","GHA",0,1,"N","","WM 2010",2],["GER","SRB",0,1,"N","","WM 2010",2],["SRB","AUS",1,2,"N","","WM 2010",2],["SRB","GRE",0,1,"","","",2],["F.In","SRB",0,3,"","","",2],["SRB","SLO",1,1,"","","",2],["SRB","EST",1,3,"","","",3],["ITA","SRB",3,0,"A","","",3],["BUL","SRB",0,1,"","","",3],["ISR","SRB",0,2,"","","",3],["SRB","N.IRE",2,1,"","","",3],["EST","SRB",1,1,"","","",3],["S.KO","SRB",2,1,"","","",3],["AUS","SRB",0,0,"","","",3],["RUS","SRB",1,0,"","","",3],["N.IRE","SRB",0,1,"","","",3],["SRB","F.In",3,1,"","","",3],["SRB","ITA",1,1,"","","",3],["SLO","SRB",1,0,"","","",3],["MEX","SRB",2,0,"","","",4],["HON","SRB",2,0,"","","",4],["ARM","SRB",0,2,"","","",4],["ZYP","SRB",0,0,"","","",4],["SPA","SRB",2,0,"","","",5],["FRAN","SRB",2,0,"","","",5],["SWE","SRB",2,1,"","","",5],["SRB","IRE",0,0,"","","",5],["SCO","SRB",0,0,"","","",5],["SRB","WAL",6,1,"","","",5],["SRB","BEL",0,3,"","","",5],["MKD","SRB",1,0,"","","",5],["CHI","SRB",1,3,"","","",5],["ZYP","SRB",1,3,"","","",5],["CRO","SRB",2,0,"","","",5],["SRB","SCO",2,0,"","","",5],["BEL","SRB",2,1,"","","",5],["KOL","SRB",1,0,"","","",5],["SRB","CRO",1,1,"","","",5],["WAL","SRB",0,3,"","","",5],["SRB","JAP",2,0,"","","",5],["SRB","MKD",5,1,"","","",5],["RUS","SRB",1,1,"","","",5],["IRE","SRB",1,2,"","","",6],["JAM","SRB",1,2,"","","",6],["PAN","SRB",1,1,"","","",6],["BRA","SRB",1,0,"","","",6],["SRB","FRAN",1,1,"","","",7],["ARM","SRB",1,1,"","","",7],["SRB","ALB",0,3,"A","","",7],["SRB","DEN",1,3,"","","",7],["GRI","SRB",0,2,"","","",7],["POR","SRB",2,1,"","","",8],["AZE","SRB",1,4,"","","",8],["DEN","SRB",2,0,"","","",8],["SRB","ARM",2,0,"","","",8],["FRAN","SRB",2,1,"","","",8],["ALB","SRB",0,2,"","","",8],["SRB","POR",1,2,"","","",8],["CZE","SRB",4,1,"","","",8],["POL","SRB",1,0,"","","",8],["EST","SRB",0,1,"","","",8],["SRB","ZYP",2,1,"","","",8],["SRB","ISR",3,1,"","","",9],["RUS","SRB",1,1,"","","",9],["SRB","IRE",2,2,"","","",9],["KAT","SRB",3,0,"","","",9],["MOL","SRB",0,3,"","","",9],["SRB","ÖST",3,2,"","","",9],["WAL","SRB",1,1,"","","",9],["UKR","SRB",2,0,"","","",9],["USA","SRB",0,0,"","","",9],["GEO","SRB",1,3,"","","",9],["SRB","WAL",1,1,"","","",9],["SRB","MOL",3,0,"","","",9],["IRE","SRB",0,1,"","","",9],["ÖST","SRB",3,2,"","","",9],["SRB","GEO",1,0,"","","",9],["CHIN","SRB",0,2,"","","",10],["S.KO","SRB",1,1,"","","",10],["MAR","SRB",2,1,"","","",10],["NIG","SRB",0,2,"","","",10],["CHI","SRB",1,0,"","","",10],["BOL","SRB",1,5,"","","",10],["CRI","SRB",0,1,"N","","WM 2018",10],["SWI","SRB",2,1,"N","","WM 2018",10],["BRA","SRB",2,0,"N","","WM 2018",10],["LIT","SRB",0,1,"","","",10],["SRB","RUM",2,2,"","","",10],["MON","SRB",0,2,"","","",10],["RUM","SRB",0,0,"","","",10],["SRB","MON",2,1,"","","",10],["SRB","LIT",4,1,"","","",10],["GER","SRB",1,1,"","","",10],["POR","SRB",1,1,"","","",10],["UKR","SRB",5,0,"","","",10],["SRB","LIT",4,1,"","","",10],["SRB","POR",2,4,"","","",11],["LUX","SRB",1,3,"","","",11],["SRB","PAR",1,0,"","","",11],["LIT","SRB",1,2,"","","",11],["SRB","LUX",3,2,"","","",11],["SRB","UKR",2,2,"","","",11],["RUS","SRB",3,1,"","","",11],["SRB","TUR",0,0,"","","",11],["NOR","SRB",1,2,"","","",11],["SRB","UNG",0,1,"","","",11],["TUR","SRB",2,2,"","","",11],["SRB","SCO",0,0,"","","",11],["UNG","SRB",1,1,"","","",11],["SRB","RUS",5,0,"","","",11],["DOM.R","SRB",0,0,"","","",12],["Pan","SRB",0,0,"","","",12],["SRB","IRE",3,2,"","","",12],["SRB","POR",2,2,"","","",12],["AZE","SRB",1,2,"","","",12],["Jam","SRB",1,1,"","","",12],["Jap","SRB",1,0,"","","",12],["Kat","SRB",0,4,"","","",12],["SRB","LUX",4,1,"","","",12],["IRE","SRB",1,1,"","","",12],["LUX","SRB",0,1,"","","",12],["SRB","AZE",3,1,"","","",12],["KAT","SRB",0,4,"","","",12],["POR","SRB",1,2,"","","",12],["UNG","SRB",0,1,"","","",12],["DEN","SRB",3,0,"","","",12],["SRB","NOR",0,1,"","","",12],["SRB","SLO",4,1,"","","",12],["SWE","SRB",0,1,"","","",12],["SLO","SRB",2,2,"","","",12],["SRB","SWE",4,1,"","","",12],["NOR","SRB",0,2,"","","",12],["BAH","SRB",1,5,"","","",12],["BRA","SRB",2,0,"N","","WM 2022",12],["KAM","SRB",3,3,"N","","WM 2022",12],["SWI","SRB",3,2,"N","","WM 2022",12],["USA","SRB",1,2,"","","",12],["SRB","LIT",2,0,"","","",12],["MON","SRB",0,2,"","","",12],["JOR","SRB",2,3,"","","",12],["BUL","SRB",1,1,"","","",12],["SRB","UNG",1,2,"","","",12],["LIT","SRB",1,3,"","","",12],["UNG","SRB",2,1,"","","",12],["SRB","MON",3,1,"","","",12],["BEL","SRB",1,0,"","","",12],["SRB","BUL",2,2,"","","",12],["RUS","SRB",4,0,"","","",12],["ZYP","SRB",0,1,"","","",12],["ÖST","SRB",2,1,"","","",12],["SWE","SRB",0,3,"","","",12],["ENG","SRB",1,0,"N","","EM 2024",12],["SLO","SRB",1,1,"N","","EM 2024",12],["DEN","SRB",0,0,"N","","EM 2024",12],["SRB","SPA",0,0,"","","",12],["DEN","SRB",2,0,"","","",12],["SRB","SWI",2,0,"","","",12],["SPA","SRB",3,0,"","","",12],["SWI","SRB",1,1,"","","",12],["SRB","DEN",0,0,"","","",12],["ÖST","SRB",1,1,"","","",12],["SRB","ÖST",2,0,"","","",12],["ALB","SRB",1,1,"","","",12],["SRB","AND",3,0,"","","",12],["LET","SRB",0,1,"","","",12],["SRB","ENG",0,5,"","2025-09-09","WM-Qualifikation",12],["SRB","ALB",0,1,"","2025-10-11","WM-Qualifikation",12],["AND","SRB",1,3,"","2025-10-14","WM-Qualifikation",12],["ENG","SRB",2,0,"","2025-11-13","WM-Qualifikation",13],["SRB","LET",2,1,"","2025-11-16","WM-Qualifikation",13],["SPA","SRB",3,0,"","2026-03-27","Freundschaftsspiel",13],["SRB","SA",2,1,"","2026-03-31","Freundschaftsspiel",13],["KPV","SRB",3,0,"","2026-05-31","Freundschaftsspiel",13],["MEX","SRB",5,1,"","2026-06-04","Freundschaftsspiel",13],["SRB","GRI",1,2,"","2026-09-24","Nations League",13],["SRB","NED",1,2,"","2026-09-27","Nations League",13],["GER","SRB",2,0,"","2026-10-01","Nations League",13],["NED","SRB",2,1,"","2026-10-04","Nations League",13],["SRB","GER",1,3,"","2026-11-13","Nations League",13],["GRI","SRB",1,0,"","2026-11-16","Nations League",13]];
+const COACHES=['Javier Clemente','Miroslav Đukić','Radomir Antić','Vladimir Petrović','Miodrag Ćurčić','Siniša Mihajlović','Ljubinko Drulović','Dick Advocaat','Radovan Ćurčić','Slavoljub Muslin','Mladen Krstajić','Ljubiša Tumbaković','Dragan Stojković','Veljko Paunović'];
+const COACH_T={'Radomir Antić':'WM 2010','Slavoljub Muslin':'WM 2018 (Qualifikation)','Mladen Krstajić':'WM 2018','Dragan Stojković':'WM 2022, EM 2024'};
+const CUTOFF='2026-11-16';
+const SEED_VERSION=1;
+const CN={ALB:'Albanien',ALG:'Algerien',AND:'Andorra',ARM:'Armenien',AUS:'Australien',AZE:'Aserbaidschan',BAH:'Bahrain',BEL:'Belgien',BOL:'Bolivien',BRA:'Brasilien',BUL:'Bulgarien',CHI:'Chile',CHIN:'China',CRI:'Costa Rica',CRO:'Kroatien',CZE:'Tschechien',DEN:'Dänemark','DOM.R':'Dominikanische Rep.',ENG:'England',EST:'Estland','F.In':'Färöer',FIN:'Finnland',FRAN:'Frankreich',GEO:'Georgien',GER:'Deutschland',GHA:'Ghana',GRE:'Griechenland',GRI:'Griechenland',HON:'Honduras',IRE:'Irland',ISR:'Israel',ITA:'Italien',JAM:'Jamaika',Jam:'Jamaika',JAP:'Japan',Jap:'Japan',JOR:'Jordanien',KAM:'Kamerun',KAS:'Kasachstan',KAZ:'Kasachstan',KAT:'Katar',Kat:'Katar',KOL:'Kolumbien',KPV:'Kap Verde',LET:'Lettland',LIT:'Litauen',LUX:'Luxemburg',MAK:'Nordmazedonien',MKD:'Nordmazedonien',MAR:'Marokko',MEX:'Mexiko',MOL:'Moldau',MON:'Montenegro','N.IRE':'Nordirland',NED:'Niederlande',NIG:'Nigeria',NOR:'Norwegen',NZE:'Neuseeland',PAN:'Panama',Pan:'Panama',PAR:'Paraguay',POL:'Polen',POR:'Portugal',RUM:'Rumänien',RUS:'Russland','S.AF':'Südafrika','S.KO':'Südkorea',SA:'Saudi-Arabien',SCO:'Schottland',SLO:'Slowenien',SPA:'Spanien',SWE:'Schweden',SWI:'Schweiz',TUR:'Türkei',UKR:'Ukraine',UNG:'Ungarn',USA:'USA',WAL:'Wales',ZYP:'Zypern','ÖST':'Österreich'};
+const FIFA={ALB:'Albanien',ALG:'Algerien',AND:'Andorra',ARG:'Argentinien',ARM:'Armenien',AUS:'Australien',AUT:'Österreich',AZE:'Aserbaidschan',BEL:'Belgien',BHR:'Bahrain',BIH:'Bosnien-Herzegowina',BLR:'Belarus',BOL:'Bolivien',BRA:'Brasilien',BUL:'Bulgarien',CAN:'Kanada',CHI:'Chile',CHN:'China',CIV:'Elfenbeinküste',CMR:'Kamerun',COL:'Kolumbien',CPV:'Kap Verde',CRC:'Costa Rica',CRO:'Kroatien',CYP:'Zypern',CZE:'Tschechien',DEN:'Dänemark',DOM:'Dominikanische Rep.',ECU:'Ecuador',EGY:'Ägypten',ENG:'England',ESP:'Spanien',EST:'Estland',FIN:'Finnland',FRA:'Frankreich',FRO:'Färöer',GEO:'Georgien',GER:'Deutschland',GHA:'Ghana',GIB:'Gibraltar',GRE:'Griechenland',HON:'Honduras',HUN:'Ungarn',IRL:'Irland',ISL:'Island',ISR:'Israel',ITA:'Italien',JAM:'Jamaika',JOR:'Jordanien',JPN:'Japan',KAZ:'Kasachstan',KOR:'Südkorea',KOS:'Kosovo',KSA:'Saudi-Arabien',LIE:'Liechtenstein',LTU:'Litauen',LUX:'Luxemburg',LVA:'Lettland',MAR:'Marokko',MDA:'Moldau',MEX:'Mexiko',MKD:'Nordmazedonien',MLT:'Malta',MNE:'Montenegro',NED:'Niederlande',NGA:'Nigeria',NIR:'Nordirland',NOR:'Norwegen',NZL:'Neuseeland',PAN:'Panama',PAR:'Paraguay',POL:'Polen',POR:'Portugal',QAT:'Katar',ROU:'Rumänien',RSA:'Südafrika',RUS:'Russland',SCO:'Schottland',SEN:'Senegal',SMR:'San Marino',SRB:'Serbien',SUI:'Schweiz',SVK:'Slowakei',SVN:'Slowenien',SWE:'Schweden',TUN:'Tunesien',TUR:'Türkei',UKR:'Ukraine',URU:'Uruguay',USA:'USA',WAL:'Wales'};
+const SRB_ID='6757';
+
+/* ---------- Hilfen ---------- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(n,d=0)=>n==null||isNaN(n)?'–':Number(n).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const dLoc=s=>{if(!s)return '';const d=new Date(s.length===10?s+'T12:00:00':s);return isNaN(d)?s:d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})};
+const dtLoc=s=>{const d=new Date(s);return isNaN(d)?'':d.toLocaleString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+' Uhr'};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)};
+const setSt=m=>{$('#st').textContent=m};
+const res=m=>m.gf>m.ga?'W':m.gf===m.ga?'D':'L';
+const RL={W:'S',D:'U',L:'N'};
+
+/* ---------- Speicher ---------- */
+const DB={db:null,mem:{},
+ open(){return new Promise(r=>{try{const q=indexedDB.open('srbija-stats',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{DB.db=q.result;r(true)};q.onerror=()=>r(false);q.onblocked=()=>r(false)}catch(e){r(false)}})},
+ get(k){return new Promise(r=>{if(!DB.db)return r(DB.mem[k]);try{const q=DB.db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(undefined)}catch(e){r(DB.mem[k])}})},
+ put(k,v){return new Promise(r=>{DB.mem[k]=v;if(!DB.db)return r(false);try{const tx=DB.db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>r(true);tx.onerror=()=>r(false)}catch(e){r(false)}})}
+};
+let S={matches:[],fix:[],meta:{}};
+const defMeta=()=>({coachNow:'Veljko Paunović',coachLog:[],cutoff:CUTOFF,enriched:false,lastSync:0,side:'all',coachF:'',q:'',ignore:[],seed:SEED_VERSION});
+function seedMatches(){return SEED.map((r,i)=>{const [a,b,g1,g2,fl,d,c,ci]=r;const home=a==='SRB';const code=home?b:a;
+ return {id:'s'+i,n:i+1,d:d||'',opp:CN[code]||code,side:fl.includes('N')?'N':home?'H':'A',gf:home?g1:g2,ga:home?g2:g1,comp:c||'',coach:COACHES[ci],aw:fl.includes('A'),src:'seed',eid:''}})}
+let saveT=null;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>DB.put('state',S),300)};
+
+/* ---------- Statistik ---------- */
+function st(l){const o={n:0,w:0,d:0,l:0,gf:0,ga:0};for(const m of l){o.n++;o.gf+=m.gf;o.ga+=m.ga;const r=res(m);if(r==='W')o.w++;else if(r==='D')o.d++;else o.l++}o.diff=o.gf-o.ga;o.pts=o.w*3+o.d;o.ppg=o.n?o.pts/o.n:0;o.wp=o.n?o.w*100/o.n:0;return o}
+const sorted=()=>S.matches.slice().sort((a,b)=>a.n-b.n);
+const diffS=d=>(d>0?'+':'')+nf(d);
+function streaks(l){let bw=0,bu=0,cw=0,cu=0,bl=0,cl=0;for(const m of l){const r=res(m);cw=r==='W'?cw+1:0;cu=r!=='L'?cu+1:0;cl=r==='L'?cl+1:0;bw=Math.max(bw,cw);bu=Math.max(bu,cu);bl=Math.max(bl,cl)}return {bw,bu,bl,cw,cu,cl}}
+const mTitle=m=>m.side==='A'?`${esc(m.opp)} – Serbien`:`Serbien – ${esc(m.opp)}`;
+const mScore=m=>m.side==='A'?`${m.ga}:${m.gf}`:`${m.gf}:${m.ga}`;
+const sideL={H:'Heim',A:'Auswärts',N:'Neutral'};
+function mItem(m){const r=res(m);return `<li data-m="${esc(m.id)}"><span class="r1 r${r}">${RL[r]}</span><span><span class="mt">${mTitle(m)}</span><br><span class="ms">#${m.n}${m.d?' · '+esc(dLoc(m.d)):''}${m.comp?' · '+esc(m.comp):''} · ${sideL[m.side]} · ${esc(m.coach||'')}${m.aw?' · Wertung nach Abbruch':''}</span></span><span class="sc c${r}">${mScore(m)}</span></li>`}
+function statRows(o){return `<div class="row"><span>Spiele</span><b>${nf(o.n)}</b></div><div class="row"><span>Siege / Remis / Niederlagen</span><b>${nf(o.w)} / ${nf(o.d)} / ${nf(o.l)}</b></div><div class="row"><span>Tore : Gegentore</span><b>${nf(o.gf)} : ${nf(o.ga)} (${diffS(o.diff)})</b></div><div class="row"><span>Punkte (3 pro Sieg)</span><b>${nf(o.pts)} · ${nf(o.ppg,2)} pro Spiel</b></div><div class="row"><span>Siegquote</span><b>${nf(o.wp,1)} %</b></div>`}
+function bar(lbl,o){const t=o.n||1;return `<div class="br"><span>${lbl}</span><span class="tr"><i style="width:${o.w*100/t}%;background:#1f9254"></i><i style="width:${o.d*100/t}%;background:#b08a12"></i><i style="width:${o.l*100/t}%;background:#c0392b"></i></span><span class="note">${o.w}-${o.d}-${o.l}</span></div>`}
+
+/* ---------- ESPN ---------- */
+const SITE='https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/'+SRB_ID+'/schedule';
+async function getJ(u){const c=new AbortController();const t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(u,{signal:c.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
+function compDE(name,date){name=String(name||'');const y=(name.match(/(20\d\d)/)||[])[1]||String(date||'').slice(0,4);
+ if(/world cup qual/i.test(name))return 'WM-Qualifikation';if(/world cup/i.test(name))return 'WM '+y;
+ if(/(european championship|euro).*qual/i.test(name))return 'EM-Qualifikation';if(/european championship|uefa euro/i.test(name))return 'EM '+y;
+ if(/nations league/i.test(name))return 'Nations League';if(/friendl/i.test(name))return 'Freundschaftsspiel';return name}
+function parseEv(e){const c=(e.competitions||[])[0]||{};const cs=c.competitors||[];
+ const us=cs.find(x=>String(x.id||x.team&&x.team.id)===SRB_ID||(x.team&&x.team.abbreviation==='SRB'));const th=cs.find(x=>x!==us);if(!us||!th)return null;
+ const stt=((c.status||e.status||{}).type)||{};const sv=x=>x.score&&typeof x.score==='object'?parseFloat(x.score.displayValue??x.score.value):parseFloat(x.score);
+ const ab=th.team&&th.team.abbreviation;const nm=FIFA[ab]||(th.team&&(th.team.displayName||th.team.name))||ab||'?';
+ const lg=(e.league&&e.league.name)||(c.league&&c.league.name)||(e.season&&e.season.displayName)||(e.seasonType&&e.seasonType.name)||'';
+ return {eid:String(e.id),date:e.date,done:!!stt.completed,side:c.neutralSite?'N':us.homeAway==='home'?'H':'A',opp:nm,gf:sv(us),ga:sv(th),comp:compDE(lg,e.date)};
+}
+async function loadSeason(y){const j=await getJ(SITE+'?season='+y);return (j.events||[]).map(parseEv).filter(Boolean)}
+let busy=false;
+async function sync(manual){
+ if(busy)return;busy=true;setSt('Lade Spiele von ESPN …');
+ try{
+  const y=new Date().getFullYear();let evs=[];
+  for(const s of [y-1,y,y+1]){try{evs=evs.concat(await loadSeason(s))}catch(e){if(e.name==='TypeError'||e.name==='AbortError')throw e}}
+  const map=new Map();for(const e of evs)map.set(e.eid,e);evs=[...map.values()].sort((a,b)=>new Date(a.date)-new Date(b.date));
+  let added=0;
+  for(const e of evs){
+   if(!e.done||isNaN(e.gf)||isNaN(e.ga))continue;const day=ymd(new Date(e.date));
+   if(day<=S.meta.cutoff||S.meta.ignore.includes(e.eid))continue;
+   const ex=S.matches.find(m=>m.eid===e.eid||(m.d===day&&m.src==='manual'));
+   if(ex){if(ex.src==='manual'){Object.assign(ex,{eid:e.eid,gf:e.gf,ga:e.ga,side:e.side,comp:e.comp||ex.comp,src:'auto'})}continue}
+   S.matches.push({id:'e'+e.eid,n:nextN(),d:day,opp:e.opp,side:e.side,gf:e.gf,ga:e.ga,comp:e.comp,coach:coachFor(day),aw:false,src:'auto',eid:e.eid});added++;
+  }
+  S.fix=evs.filter(e=>!e.done).map(e=>({eid:e.eid,date:e.date,opp:e.opp,side:e.side,comp:e.comp}));
+  S.past=evs.filter(e=>e.done).map(e=>({eid:e.eid,date:e.date}));
+  if(!S.meta.enriched){await enrich(y);S.meta.enriched=true}
+  S.meta.lastSync=Date.now();save();render();
+  setSt('Automatisch aktualisiert: '+new Date().toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' Uhr');
+  if(added)toast(added===1?'1 neues Spiel übernommen':added+' neue Spiele übernommen');else if(manual)toast('Alles aktuell');
+ }catch(e){setSt(isEmbedded()?'Automatik nur in der App-Version auf dem Home-Bildschirm – hier manuell eintragen':'Keine Verbindung – Spiele lassen sich manuell eintragen');if(manual)toast('Online-Abruf nicht möglich');render()}
+ busy=false;
+}
+function isEmbedded(){try{return window.self!==window.top}catch(e){return true}}
+const nextN=()=>Math.max(0,...S.matches.map(m=>m.n))+1;
+function coachFor(day){const l=(S.meta.coachLog||[]).filter(c=>c.from<=day).sort((a,b)=>a.from<b.from?1:-1);return l.length?l[0].name:S.meta.coachNow}
+/* Datum und Wettbewerb für die alten Spiele ergänzen: ESPN-Spiele der Reihe nach mit deiner Liste abgleichen (gleiches Ergebnis, gleiche Seite) */
+async function enrich(y){
+ let evs=[];for(let s=2006;s<=y;s++){setSt('Ergänze Datum und Wettbewerb … '+s);try{evs=evs.concat(await loadSeason(s))}catch(e){}await sleep(150)}
+ const map=new Map();for(const e of evs)if(e.done)map.set(e.eid,e);evs=[...map.values()].sort((a,b)=>new Date(a.date)-new Date(b.date));
+ let j=0;const list=sorted().filter(m=>m.src==='seed');
+ for(const m of list){if(m.aw)continue;
+  for(let k=j;k<Math.min(evs.length,j+6);k++){const e=evs[k];
+   const sideOk=m.side==='N'||e.side==='N'||e.side===m.side;
+   if(e.gf===m.gf&&e.ga===m.ga&&sideOk){if(!m.d)m.d=ymd(new Date(e.date));if(!m.comp)m.comp=e.comp;m.eid=e.eid;j=k+1;break}}
+ }
+}
+function pending(){const done=new Set(S.matches.map(m=>m.eid).filter(Boolean));const lim=Date.now()-3*3600e3;
+ return (S.fix||[]).filter(f=>new Date(f.date)<lim&&!done.has(f.eid)&&!S.matches.some(m=>m.d===ymd(new Date(f.date)))&&!S.meta.ignore.includes(f.eid))}
+const nextFix=()=>(S.fix||[]).filter(f=>new Date(f.date)>Date.now()-2*3600e3).sort((a,b)=>new Date(a.date)-new Date(b.date))[0]||null;
+
+/* ---------- Ansichten ---------- */
+function header(){const o=st(S.matches);
+ $('#hbig').innerHTML=`<div><b class="num">${nf(o.n)}</b><span>Spiele</span></div><div class="w"><b class="num">${nf(o.w)}</b><span>Siege</span></div><div class="dr"><b class="num">${nf(o.d)}</b><span>Remis</span></div><div class="ls"><b class="num">${nf(o.l)}</b><span>Niederl.</span></div>`;
+ $('#hsub').textContent=`Tore ${nf(o.gf)}:${nf(o.ga)} · ${nf(o.pts)} Punkte · Trainer ${S.meta.coachNow}`}
+function vStart(){
+ const all=sorted();const o=st(all);let h='';
+ for(const p of pending())h+=`<div class="alert"><div><b>Ergebnis fehlt: ${p.side==='A'?esc(p.opp)+' – Serbien':'Serbien – '+esc(p.opp)}</b><div class="note">${esc(dLoc(p.date))} · ${esc(p.comp)}</div></div><button class="btn" type="button" data-enter="${esc(p.eid)}">Ergebnis eintragen</button></div>`;
+ const last=all.filter(m=>m.d).map(m=>m.d).sort().pop();
+ if(!pending().length&&!(S.fix||[]).length&&last&&last<ymd(new Date(Date.now()-75*864e5)))h+=`<div class="alert"><div><b>Seit ${esc(dLoc(last))} kein Spiel erfasst</b><div class="note">Ohne Online-Abruf neue Spiele bitte nachtragen.</div></div><button class="btn" type="button" data-enter="">Spiel eintragen</button></div>`;
+ const nx=nextFix();const sk=streaks(all);const cur=all.filter(m=>m.coach===S.meta.coachNow);const co=st(cur);
+ const big=all.slice().sort((a,b)=>(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf)[0];const worst=all.slice().sort((a,b)=>(a.gf-a.ga)-(b.gf-b.ga)||b.ga-a.ga)[0];
+ const H=st(all.filter(m=>m.side==='H')),A=st(all.filter(m=>m.side==='A')),N=st(all.filter(m=>m.side==='N'));
+ h+=`<div class="grid2"><section class="card r"><h2>Gesamtbilanz</h2><div class="k"><div><b class="num">${nf(o.gf)}:${nf(o.ga)}</b><span>Tore</span></div><div><b class="num">${nf(o.pts)}</b><span>Punkte</span></div><div><b class="num">${nf(o.ppg,2)}</b><span>Punkte/Spiel</span></div></div>${statRows(o)}
+ <h3 style="margin-top:14px">Heim · Auswärts · Neutral</h3><div class="bars">${bar('Heim',H)}${bar('Ausw.',A)}${bar('Neutral',N)}</div>
+ <div class="note">Heim ${nf(H.gf)}:${nf(H.ga)} · Auswärts ${nf(A.gf)}:${nf(A.ga)} · Neutral ${nf(N.gf)}:${nf(N.ga)}</div></section>
+ <section class="card b"><h2>Aktuell</h2><div class="row"><span>Nächstes Spiel</span><b>${nx?(nx.side==='A'?esc(nx.opp)+' – Serbien':'Serbien – '+esc(nx.opp))+'<br><span class="note">'+esc(dtLoc(nx.date))+' · '+esc(nx.comp)+'</span>':'nach dem Online-Abruf'}</b></div>
+ <h3 style="margin-top:12px">Form (letzte 10)</h3><div class="form">${all.slice(-10).map(m=>`<span class="r1 r${res(m)}" title="${esc(m.opp)} ${mScore(m)}">${RL[res(m)]}</span>`).join('')}</div>
+ <h3 style="margin-top:12px">Trainer ${esc(S.meta.coachNow)}</h3>${statRows(co)}
+ <h3 style="margin-top:12px">Rekorde & Serien</h3>
+ <div class="row"><span>Höchster Sieg</span><b>${big?mTitle(big)+' '+mScore(big):'–'}</b></div>
+ <div class="row"><span>Höchste Niederlage</span><b>${worst?mTitle(worst)+' '+mScore(worst):'–'}</b></div>
+ <div class="row"><span>Längste Siegesserie</span><b>${sk.bw} Spiele</b></div>
+ <div class="row"><span>Längste Serie ungeschlagen</span><b>${sk.bu} Spiele</b></div>
+ <div class="row"><span>Aktuelle Serie</span><b>${sk.cw?sk.cw+' Siege in Folge':sk.cu?sk.cu+' ungeschlagen':sk.cl+' Niederlage'+(sk.cl>1?'n':'')+' in Folge'}</b></div></section></div>
+ <section class="card"><h2>Letzte Spiele</h2><ul class="ml">${all.slice(-6).reverse().map(mItem).join('')}</ul><p><a class="btn s" href="#spiele" style="display:inline-block;text-decoration:none">Alle Spiele</a></p></section>`;
+ return h;
+}
+function vSpiele(){
+ const sd=S.meta.side||'all',cf=S.meta.coachF||'',q=(S.meta.q||'').toLowerCase();
+ let l=sorted().filter(m=>(sd==='all'||m.side===sd)&&(!cf||m.coach===cf)&&(!q||m.opp.toLowerCase().includes(q)||(m.comp||'').toLowerCase().includes(q)||(m.d||'').includes(q)));
+ const o=st(l);const b=(v,t)=>`<button type="button" data-side="${v}" class="${sd===v?'on':''}">${t}</button>`;
+ const coaches=[...new Set(sorted().map(m=>m.coach))];
+ let h=`<div class="bar"><div class="seg">${b('all','Alle')}${b('H','Heim')}${b('A','Auswärts')}${b('N','Neutral')}</div>
+ <select id="cf" style="max-width:240px"><option value="">Alle Trainer</option>${coaches.map(c=>`<option${c===cf?' selected':''}>${esc(c)}</option>`).join('')}</select>
+ <input id="q" type="search" placeholder="Gegner, Wettbewerb, Jahr" value="${esc(S.meta.q||'')}" style="max-width:260px"></div>
+ <div class="card"><b>${nf(o.n)} Spiele</b> · ${nf(o.w)} S · ${nf(o.d)} U · ${nf(o.l)} N · Tore ${nf(o.gf)}:${nf(o.ga)} (${diffS(o.diff)}) · ${nf(o.pts)} Pkt · ${nf(o.ppg,2)} pro Spiel</div>
+ <section class="card"><ul class="ml">${l.slice().reverse().map(mItem).join('')||'<li class="note">Keine Spiele für diesen Filter.</li>'}</ul></section><p class="note">Spiel antippen zum Bearbeiten (Datum, Wettbewerb, Trainer, Ergebnis).</p>`;
+ return h;
+}
+function tbl(head,rows,tot){return `<div class="scroll"><table><thead><tr>${head.map((x,i)=>`<th class="${i===0?'':''}">${x}</th>`).join('')}</tr></thead><tbody>${rows}${tot||''}</tbody></table></div>`}
+const sRow=(lbl,o,extra='',cls='',attr='')=>`<tr class="${cls}"${attr}><td>${lbl}</td><td>${nf(o.n)}</td><td>${nf(o.w)}</td><td>${nf(o.d)}</td><td>${nf(o.l)}</td><td>${nf(o.gf)}:${nf(o.ga)}</td><td>${diffS(o.diff)}</td><td>${nf(o.pts)}</td><td>${nf(o.ppg,2)}</td><td>${nf(o.wp,1)} %</td>${extra}</tr>`;
+const HEAD=['','Sp.','S','U','N','Tore','Diff.','Pkt.','Pkt/Sp.','Sieg-%'];
+function vTrainer(){
+ const all=sorted();const cs=[...new Set(all.map(m=>m.coach))];
+ const rows=cs.map(c=>{const l=all.filter(m=>m.coach===c);const f=l[0],t=l[l.length-1];
+  return sRow(`${esc(c)}<br><span class="note">#${f.n}${f.d?' '+dLoc(f.d):''} – #${t.n}${t.d?' '+dLoc(t.d):''}</span>`,st(l),`<td class="l">${esc(COACH_T[c]||'')}</td>`,'click',` data-coach="${esc(c)}"`)}).join('');
+ return `<h2>Bilanz pro Trainer</h2>${tbl([...HEAD.map((x,i)=>i?x:'Trainer'),'Turniere'],rows,sRow('Gesamt',st(all),'<td></td>','tot'))}<p class="note">Zeile antippen zeigt seine Spiele. Punkte: 3 pro Sieg, 1 pro Remis.</p>
+ <section class="card" style="margin-top:16px"><h3>Trainerwechsel erfassen</h3><p class="note">Neue Spiele ab dem Datum zählen für den neuen Trainer.</p>
+ <form class="f" id="coForm"><label>Neuer Trainer<input name="name" required placeholder="Vor- und Nachname"></label><label>Ab Datum<input type="date" name="from" value="${today()}" required></label><label>&nbsp;<button class="btn" type="submit">Speichern</button></label></form></section>`;
+}
+function vGegner(){
+ const all=sorted();const q=(S.meta.q2||'').toLowerCase();const ops=[...new Set(all.map(m=>m.opp))].filter(x=>!q||x.toLowerCase().includes(q));
+ const data=ops.map(o=>({o,s:st(all.filter(m=>m.opp===o))})).sort((a,b)=>b.s.n-a.s.n||b.s.pts-a.s.pts);
+ return `<div class="bar"><input id="q2" type="search" placeholder="Gegner suchen" value="${esc(S.meta.q2||'')}" style="max-width:280px"><span class="note">${nf(data.length)} Gegner</span></div>${tbl(HEAD.map((x,i)=>i?x:'Gegner'),data.map(d=>sRow(esc(d.o),d.s,'','click',` data-opp="${esc(d.o)}"`)).join(''))}<p class="note">Zeile antippen zeigt alle Spiele gegen diesen Gegner.</p>`;
+}
+function vTurniere(){
+ const all=sorted();const tour=[...new Set(all.map(m=>m.comp).filter(c=>/^(WM|EM) \d{4}$/.test(c)))].sort((a,b)=>a.slice(3).localeCompare(b.slice(3)));
+ let h='<h2>Endrunden</h2><div class="grid2">';
+ for(const t of tour){const l=all.filter(m=>m.comp===t);const o=st(l);
+  h+=`<section class="card r"><h3>${esc(t)}</h3><div class="note">${nf(o.n)} Spiele · ${o.w}-${o.d}-${o.l} · Tore ${o.gf}:${o.ga} · ${o.pts} Pkt · Trainer ${esc([...new Set(l.map(m=>m.coach))].join(', '))}</div><ul class="ml">${l.map(mItem).join('')}</ul></section>`}
+ h+='</div><h2 style="margin-top:8px">Nach Wettbewerb</h2>';
+ const comps=[...new Set(all.map(m=>m.comp?(/^(WM|EM) \d{4}$/.test(m.comp)?m.comp.slice(0,2)+'-Endrunde':m.comp):'nicht zugeordnet'))];
+ const rows=comps.map(c=>{const l=all.filter(m=>(m.comp?(/^(WM|EM) \d{4}$/.test(m.comp)?m.comp.slice(0,2)+'-Endrunde':m.comp):'nicht zugeordnet')===c);return {c,s:st(l)}}).sort((a,b)=>b.s.n-a.s.n).map(x=>sRow(esc(x.c),x.s)).join('');
+ h+=tbl(HEAD.map((x,i)=>i?x:'Wettbewerb'),rows)+`<p class="note">„Nicht zugeordnet“: Spiele aus deiner Liste ohne Datum. Die App ergänzt Datum und Wettbewerb beim ersten Online-Start automatisch, soweit ESPN sie kennt; den Rest kannst du pro Spiel bearbeiten.</p>`;
+ const yrs=[...new Set(all.filter(m=>m.d).map(m=>m.d.slice(0,4)))].sort();
+ if(yrs.length){h+=`<h2 style="margin-top:8px">Nach Jahren</h2>`+tbl(HEAD.map((x,i)=>i?x:'Jahr'),yrs.map(y=>sRow(y,st(all.filter(m=>(m.d||'').startsWith(y))))).join(''))}
+ return h;
+}
+function vInput(){
+ const ls=S.meta.lastSync?new Date(S.meta.lastSync).toLocaleString('de-DE'):'noch nie';const man=sorted().filter(m=>m.src==='manual').reverse();
+ return `<section class="card"><h2>Spiel eintragen</h2><p class="note">Nur nötig ohne Online-Abruf. Ein späterer Abruf übernimmt das offizielle Ergebnis vom selben Tag automatisch.</p>${mForm({})}</section>
+ <section class="card"><h2>Automatik</h2><div class="row"><span>Datenquelle</span><b>ESPN (Ergebnisse und Spielplan, alle Wettbewerbe)</b></div><div class="row"><span>Letzter Abruf</span><b>${esc(ls)}</b></div><div class="row"><span>Datum/Wettbewerb ergänzt</span><b>${S.meta.enriched?'ja':'beim ersten Online-Start'}</b></div>
+ <p class="note">Beim Öffnen und alle 15 Minuten holt die App neue Ergebnisse und den Spielplan. Fehlt ein Ergebnis, erinnert sie dich.</p><p><button class="btn" type="button" id="syncNow">Jetzt abrufen</button> <button class="btn s" type="button" id="reEnrich">Datum/Wettbewerb neu ergänzen</button></p></section>
+ <section class="card"><h2>Speicher & Sicherung</h2><div id="stor" class="note">Speicher wird geprüft …</div>
+ <p><button class="btn s" type="button" id="exp">Sicherung herunterladen</button> <button class="btn s" type="button" id="cpy">Sicherung kopieren</button> <label style="display:inline-flex" class="btn s">Sicherung laden<input type="file" id="imp" accept=".json,application/json" hidden></label></p>
+ <p><button class="btn x" type="button" id="reset">Alles auf Ausgangsdaten zurücksetzen</button></p></section>
+ ${man.length?`<section class="card"><h2>Manuell erfasste Spiele</h2><ul class="ml">${man.map(mItem).join('')}</ul></section>`:''}`;
+}
+function mForm(p){
+ const opts=[...new Set([...Object.values(FIFA),...S.matches.map(m=>m.opp)])].filter(x=>x!=='Serbien').sort((a,b)=>a.localeCompare(b,'de'));
+ const comps=['Freundschaftsspiel','Nations League','WM-Qualifikation','EM-Qualifikation','WM '+new Date().getFullYear(),'EM 2028'];
+ return `<form class="f" id="mForm" data-id="${esc(p.id||'')}" data-eid="${esc(p.eid||'')}">
+ <label>Datum<input type="date" name="d" required value="${esc(p.d||today())}"></label>
+ <label>Gegner<input name="opp" list="opps" required value="${esc(p.opp||'')}"><datalist id="opps">${opts.map(o=>`<option value="${esc(o)}">`).join('')}</datalist></label>
+ <label>Ort<select name="side">${['H','A','N'].map(s=>`<option value="${s}"${(p.side||'H')===s?' selected':''}>${sideL[s]}</option>`).join('')}</select></label>
+ <label>Tore Serbien<input type="number" inputmode="numeric" name="gf" min="0" max="20" required value="${p.gf??''}"></label>
+ <label>Tore Gegner<input type="number" inputmode="numeric" name="ga" min="0" max="20" required value="${p.ga??''}"></label>
+ <label>Wettbewerb<input name="comp" list="comps" value="${esc(p.comp||'')}"><datalist id="comps">${comps.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
+ <label>Trainer<input name="coach" value="${esc(p.coach||coachFor(p.d||today()))}"></label>
+ <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="aw" style="width:auto;min-height:0"${p.aw?' checked':''}> Wertung nach Abbruch</label>
+ <label>&nbsp;<button class="btn" type="submit">Speichern</button></label>
+ ${p.id?`<label>&nbsp;<button class="btn x" type="button" id="delM">Spiel löschen</button></label>`:''}</form>`;
+}
+function openSheet(h){$('#sheet').innerHTML=h;$('#ov').classList.add('on')}
+function closeSheet(){$('#ov').classList.remove('on')}
+function render(){header();const r=(location.hash||'#start').slice(1);
+ for(const a of document.querySelectorAll('#tabs a'))a.classList.toggle('on',a.getAttribute('href')==='#'+r);
+ $('#main').innerHTML=({start:vStart,spiele:vSpiele,trainer:vTrainer,gegner:vGegner,turniere:vTurniere,eingabe:vInput}[r]||vStart)();
+ if(r==='eingabe')storInfo()}
+async function storInfo(){const el=$('#stor');if(!el)return;let t=`Gespeichert auf diesem Gerät (IndexedDB, ohne 5-MB-Grenze) · ${nf(S.matches.length)} Spiele.`;
+ try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();t+=` Belegt ${nf((e.usage||0)/1048576,1)} MB.`}if(navigator.storage&&navigator.storage.persisted)t+=(await navigator.storage.persisted())?' Dauerhaft geschützt.':' Dauerhaft-Schutz angefragt.'}catch(e){}
+ if(!DB.db)t='Speichern ist in dieser Ansicht nicht möglich – nutze die App-Version auf dem Home-Bildschirm.';el.textContent=t}
+
+/* ---------- Ereignisse ---------- */
+document.addEventListener('click',async ev=>{
+ const li=ev.target.closest('li[data-m]');if(li){const m=S.matches.find(x=>x.id===li.dataset.m);if(m)openSheet(`<h2>Spiel #${m.n} bearbeiten</h2>${mForm(m)}<p><button class="btn s" type="button" data-close>Abbrechen</button></p>`);return}
+ const tr=ev.target.closest('tr[data-coach],tr[data-opp]');if(tr){if(tr.dataset.coach){S.meta.coachF=tr.dataset.coach;S.meta.q=''}else{S.meta.coachF='';S.meta.q=tr.dataset.opp}S.meta.side='all';save();location.hash='spiele';return}
+ const b=ev.target.closest('button');if(!b)return;
+ if(b.dataset.side){S.meta.side=b.dataset.side;save();render();return}
+ if(b.hasAttribute('data-enter')){const f=(S.fix||[]).find(x=>x.eid===b.dataset.enter);openSheet(`<h2>Ergebnis eintragen</h2>${mForm(f?{eid:f.eid,d:ymd(new Date(f.date)),opp:f.opp,side:f.side,comp:f.comp}:{})}<p><button class="btn s" type="button" data-close>Abbrechen</button></p>`);return}
+ if(b.hasAttribute('data-close')){closeSheet();return}
+ if(b.id==='delM'){const id=b.closest('form').dataset.id;if(b.dataset.sure){const m=S.matches.find(x=>x.id===id);if(m&&m.eid)S.meta.ignore.push(m.eid);S.matches=S.matches.filter(x=>x.id!==id);save();closeSheet();render();toast('Spiel gelöscht')}else{b.dataset.sure='1';b.textContent='Wirklich löschen?'}return}
+ if(b.id==='syncBtn'||b.id==='syncNow'){sync(true);return}
+ if(b.id==='reEnrich'){S.meta.enriched=false;save();sync(true);return}
+ if(b.id==='exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='srbija-sicherung-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();toast('Sicherung erstellt');return}
+ if(b.id==='cpy'){try{await navigator.clipboard.writeText(JSON.stringify(S));toast('Sicherung kopiert')}catch(e){toast('Kopieren nicht möglich')}return}
+ if(b.id==='reset'){if(b.dataset.sure){S={matches:seedMatches(),fix:[],meta:defMeta()};save();render();toast('Zurückgesetzt')}else{b.dataset.sure='1';b.textContent='Wirklich zurücksetzen? Nochmals tippen'}return}
+});
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeSheet()});
+document.addEventListener('input',ev=>{
+ if(ev.target.id==='q'||ev.target.id==='q2'){S.meta[ev.target.id]=ev.target.value;save();clearTimeout(render.t);render.t=setTimeout(()=>{const id=ev.target.id,pos=ev.target.selectionStart;render();const el=document.getElementById(id);if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(e){}}},250)}
+});
+document.addEventListener('change',async ev=>{
+ if(ev.target.id==='cf'){S.meta.coachF=ev.target.value;save();render()}
+ if(ev.target.id==='imp'){const f=ev.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(!Array.isArray(o.matches)||!o.meta)throw 0;S=o;S.meta={...defMeta(),...S.meta};save();render();toast('Sicherung geladen')}catch(e){toast('Datei ist keine gültige Sicherung')}}
+});
+document.addEventListener('submit',ev=>{
+ const f=ev.target;ev.preventDefault();const d=new FormData(f);
+ if(f.id==='mForm'){const v={d:d.get('d'),opp:String(d.get('opp')||'').trim(),side:d.get('side'),gf:+d.get('gf')||0,ga:+d.get('ga')||0,comp:String(d.get('comp')||'').trim(),coach:String(d.get('coach')||'').trim()||S.meta.coachNow,aw:d.get('aw')==='on'};
+  if(!v.opp){toast('Bitte Gegner eintragen');return}
+  const id=f.dataset.id;if(id){const m=S.matches.find(x=>x.id===id);Object.assign(m,v)}
+  else{const m={id:'m'+Date.now(),n:nextN(),...v,src:'manual',eid:f.dataset.eid||''};S.matches.push(m);if(m.d>S.meta.cutoff&&!m.eid){}}
+  save();closeSheet();render();toast('Gespeichert');return}
+ if(f.id==='coForm'){const name=String(d.get('name')).trim();if(!name)return;S.meta.coachLog.push({name,from:d.get('from')});if(d.get('from')<=today())S.meta.coachNow=name;save();render();toast('Trainerwechsel gespeichert');return}
+});
+window.addEventListener('hashchange',render);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(S.meta.lastSync||0)>10*60e3)sync(false)});
+
+/* ---------- Start ---------- */
+(async()=>{
+ const ok=await DB.open();let s=ok?await DB.get('state'):null;
+ if(s&&Array.isArray(s.matches)&&s.meta){S=s;S.meta={...defMeta(),...S.meta};S.fix=S.fix||[]}
+ else{S={matches:seedMatches(),fix:[],meta:defMeta()};save()}
+ for(const c of S.meta.coachLog||[])if(c.from<=today())S.meta.coachNow=coachFor(today());
+ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+ if('serviceWorker' in navigator&&!isEmbedded()){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+ render();setSt(S.meta.lastSync?'Letzter Abruf: '+new Date(S.meta.lastSync).toLocaleString('de-DE'):'Noch kein Online-Abruf');
+ sync(false);setInterval(()=>{if(!document.hidden)sync(false)},15*60e3);
+})();
+}
+</script>
+</body>
+</html>
